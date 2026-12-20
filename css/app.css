@@ -131,7 +131,40 @@ input[type=number]{width:5.5em}input[type=search]{width:100%}
 .pill{display:inline-block;background:var(--ink);color:var(--paper);border-radius:3px;padding:0 7px;font-size:.82rem;font-weight:600}
 @media print{.top,.foot,.stick,.acts,.pn{display:none}main{padding:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+}
+
+.sheet{display:contents}#nav .more{display:none}
 @media(max-width:700px){
-.top{padding:8px 12px}#nav{order:3;flex:0 0 100%;flex-wrap:nowrap;overflow-x:auto;gap:0}#nav a{white-space:nowrap;padding:6px 9px;font-size:.92rem}.ctl{margin-left:auto}
-main{padding:18px 14px 50px}.toc{max-height:150px}.stats b{font-size:1.4rem}.stats div{padding:10px}
+html{-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent}
+button,a,.opt,select,label{touch-action:manipulation}
+.top{position:static;flex-wrap:nowrap;padding:8px 12px;gap:8px}.ctl{margin-left:auto}.brand{font-size:1rem}.ico{height:40px;padding:0 14px}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:60;flex:none;flex-wrap:nowrap;gap:0;background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#nav a,#nav .more{flex:1;min-width:0;text-align:center;padding:15px 2px;font-size:.8rem;border-radius:0;white-space:nowrap;background:none;border:0;color:var(--mute);font-family:inherit;cursor:pointer}
+#nav a.on,#nav .more.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--sun)}
+.sheet{display:none;position:absolute;right:8px;bottom:calc(100% + 8px);flex-direction:column;min-width:170px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.2);overflow:hidden}
+#nav.open .sheet{display:flex}
+#nav .sheet a{flex:none;text-align:left;padding:15px 20px;font-size:1rem;color:var(--ink);box-shadow:none}
+#nav .sheet a.on{background:var(--paper);box-shadow:inset 3px 0 0 var(--sun)}
+#nav .more{display:block}
+main{padding:16px 14px calc(88px + env(safe-area-inset-bottom))}
+.foot{padding:16px 14px calc(76px + env(safe-area-inset-bottom));font-size:.82rem}
+h1{font-size:1.6rem}h2{font-size:1.25rem}
+.toc{max-height:150px}.stats b{font-size:1.4rem}.stats div{padding:10px}
+.opt{padding:14px;min-height:50px;font-size:1rem}
+.btn{padding:12px 18px;min-height:46px}.row .btn{flex:1 1 auto;text-align:center}
+input[type=number],select,input[type=text],input[type=search],textarea{font-size:16px}
+input[type=number]{padding:10px}
+textarea{min-height:140px}textarea.big{min-height:240px}
+.tbl,.grade,.sum,.text table{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.note .body,.text,.card,.fb{overflow-wrap:anywhere}
+.timer{float:none;display:block;margin:4px 0 8px}
+.tk h2 .pts{display:block;margin:4px 0 0}
+.chk{font-size:.95rem}
+.qbox h2{font-size:1.15rem;line-height:1.4}
+.grade .sc{font-size:1.7rem}
+select{max-width:100%}
+.grid2>*,.note>*,.cols>*{min-width:0}
+h1,h2,h3,.nbody{overflow-wrap:anywhere}
+main table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 }

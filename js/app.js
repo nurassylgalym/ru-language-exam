@@ -22,12 +22,15 @@ const noteTitle = k => { const t = TBY[k.slice(1)]; return k[0] === "t" && t ? `
 /* ---------- шапка ---------- */
 function chrome() {
   const h = location.hash || "#home";
-  const items = [["#home", "Главная"], ["#notes", "Конспекты"], ["#guide", "Памятка"], ["#cliche", "Клише"], ["#tests", "Тесты"], ["#exam", "Экзамен"], ["#prefs", "Настройки"]];
-  $("#nav").innerHTML = items.map(([href, n]) => {
-    const on = href === "#home" ? (h === "#home" || h === "#") : (h === href || (href === "#notes" && h.startsWith("#note-")) || (href === "#tests" && h.startsWith("#test-")));
-    return `<a href="${href}" class="${on ? "on" : ""}">${n}</a>`;
-  }).join("");
+  const main = [["#home", "Главная"], ["#notes", "Конспекты"], ["#tests", "Тесты"], ["#exam", "Экзамен"]], more = [["#guide", "Памятка"], ["#cliche", "Клише"], ["#prefs", "Настройки"]];
+  const on = href => href === "#home" ? (h === "#home" || h === "#") : (h === href || (href === "#notes" && h.startsWith("#note-")) || (href === "#tests" && h.startsWith("#test-")));
+  const a = ([href, n], c = "") => `<a href="${href}" class="${c} ${on(href) ? "on" : ""}">${n}</a>`;
+  const nav = $("#nav");
+  nav.classList.remove("open");
+  nav.innerHTML = main.map(x => a(x)).join("") + `<button type="button" class="more ${more.some(x => on(x[0])) ? "on" : ""}" aria-expanded="false">Ещё</button><div class="sheet">${more.map(x => a(x, "sec")).join("")}</div>`;
+  $(".more", nav).addEventListener("click", e => { e.stopPropagation(); const o = nav.classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", o); });
 }
+document.addEventListener("click", () => { const n = $("#nav"); if (n) n.classList.remove("open"); });
 $("#theme").addEventListener("click", () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; store.set("ru_theme", t); });
 
 /* ---------- главная ---------- */
