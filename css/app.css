@@ -243,3 +243,6 @@ main .sp .stk,main .sp .stk tbody,main .sp .stk tr{display:block}
 .nums{gap:20px}.nums b{font-size:2.1rem}
 .sp .row .btn{flex:1 1 100%}
 }
+
+.smp{margin-top:36px}
+.author-box{margin-top:40px;padding-top:20px;border-top:1px solid var(--line)}.author-box p{max-width:68ch}

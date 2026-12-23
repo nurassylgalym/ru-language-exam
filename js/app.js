@@ -11,10 +11,6 @@ const store = {
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const learned = () => new Set(store.get("ru_learned", []));
 const tkey = t => t[0] + "|" + t[1] + "|" + t[2][0];
-const words = s => (s.trim() ? s.trim().split(/\s+/).length : 0);
-const fmtT = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-let timers = [];
-const cleanup = () => { timers.forEach(clearInterval); timers = []; };
 const topicTests = id => TESTS.filter(t => t[0] === id);
 const textOf = (() => { const c = {}; return k => c[k] || (c[k] = (NOTES[k].title + " " + NOTES[k].html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " "))); })();
 const noteTitle = k => { const t = TBY[k.slice(1)]; return k[0] === "t" && t ? `Тема ${t.id}. ${t.n}` : k[0] === "p" && TBY[k.slice(1)] ? `Практика к теме ${k.slice(1)}. ${TBY[k.slice(1)].n}` : (EXTRA.find(e => e.id === k) || {}).n || k; };
@@ -22,7 +18,7 @@ const noteTitle = k => { const t = TBY[k.slice(1)]; return k[0] === "t" && t ? `
 /* ---------- шапка ---------- */
 function chrome() {
   const h = location.hash || "#home";
-  const main = [["#home", "Главная"], ["#notes", "Конспекты"], ["#speed", "Спидран"], ["#tests", "Тесты"], ["#exam", "Экзамен"]], more = [["#guide", "Памятка"], ["#prep", "Задание III"], ["#cliche", "Клише"], ["#prefs", "Настройки"]];
+  const main = [["#home", "Главная"], ["#notes", "Конспекты"], ["#speed", "Спидран"], ["#tests", "Тесты"]], more = [["#guide", "Памятка"], ["#prep", "Задание III"], ["#cliche", "Клише"]];
   const on = href => href === "#home" ? (h === "#home" || h === "#") : (h === href || (href === "#notes" && h.startsWith("#note-")) || (href === "#tests" && h.startsWith("#test-")));
   const a = ([href, n], c = "") => `<a href="${href}" class="${c} ${on(href) ? "on" : ""}">${n}</a>`;
   const nav = $("#nav");
@@ -37,10 +33,10 @@ $("#theme").addEventListener("click", () => { const t = document.documentElement
 function home(app) {
   const ln = learned(), n = TOPICS.length, l = TOPICS.filter(t => ln.has("t" + t.id)).length;
   const st = store.get("ru_stats", {}); let r = 0, tt = 0; Object.values(st).forEach(x => { r += x.r; tt += x.t; });
-  const hist = store.get("ru_hist", []), last = hist[0];
-  app.innerHTML = `<div class="hero"><h1>Русский язык: подготовка к экзамену</h1><p>Продвинутый уровень, итоговый контроль 2 курса. Конспекты по темам курса, памятка по заданиям, тесты и виртуальный экзамен в формате варианта: тест, работа с текстом, экспертное заключение.</p>
-  <div class="row"><a class="btn" href="#speed">Спидран за час</a><a class="btn ghost" href="#notes">Конспекты</a><a class="btn ghost" href="#tests">Тесты</a><a class="btn ghost" href="#exam">Виртуальный экзамен</a></div></div>
-  <div class="stats"><div><b>${l} / ${n}</b><span class="muted small">тем отмечено выученными</span></div><div><b>${tt ? Math.round(r / tt * 100) + "%" : "—"}</b><span class="muted small">верных ответов в тестах (${tt})</span></div><div><b>${last ? last.total + " / 40" : "—"}</b><span class="muted small">последний экзамен</span></div></div>
+  const sp = store.get("ru_speed", []).length, spn = SPEED.flatMap(g => g.items).length;
+  app.innerHTML = `<div class="hero"><h1>Русский язык: подготовка к экзамену</h1><p>Продвинутый уровень, итоговый контроль 2 курса. Конспекты по темам курса, памятка по заданиям, тесты и образцы ответов к заданиям II и III.</p>
+  <div class="row"><a class="btn" href="#speed">Спидран за час</a><a class="btn ghost" href="#notes">Конспекты</a><a class="btn ghost" href="#tests">Тесты</a></div></div>
+  <div class="stats"><div><b>${l} / ${n}</b><span class="muted small">тем отмечено выученными</span></div><div><b>${tt ? Math.round(r / tt * 100) + "%" : "—"}</b><span class="muted small">верных ответов в тестах (${tt})</span></div><div><b>${sp} / ${spn}</b><span class="muted small">разделов спидрана повторено</span></div></div>
   <div class="bar"><i style="width:${l / n * 100}%"></i></div>
   <div class="grid2"><section><h2>Что на экзамене</h2><div class="tbl"><table><tr><th>Задание</th><th>Что нужно</th><th>Баллы</th><th></th></tr>
   <tr><td>I</td><td>20 тестовых вопросов по лексике и грамматике</td><td>10</td><td><a href="#tests">Тесты</a></td></tr>
@@ -50,9 +46,9 @@ function home(app) {
   <li><span>Прочитайте <a href="#guide">памятку</a>: как выполняется каждое задание.</span></li>
   <li><span>Повторите нормы и термины: <a href="#note-t2">тема 2</a>, <a href="#note-t11">тема 11</a>. Пройдите тесты по темам.</span></li>
   <li><span>Разберите образец: <a href="#note-t13">аннотация</a> и <a href="#note-t10">структура научного текста</a>.</span></li>
-  <li><span>Решите <a href="#exam">виртуальный экзамен</a> и сверьтесь с эталоном.</span></li></ol></section>
-  <aside><div class="card"><h3>Последние экзамены</h3>${hist.length ? `<table>${hist.slice(0, 5).map(h => `<tr><td>${esc(h.date)}</td><td>${h.total} / 40</td><td class="muted small">${esc(h.parts)}</td></tr>`).join("")}</table>` : `<p class="muted small">Результатов пока нет. Они появятся после первого экзамена.</p>`}</div>
-  <div class="card" style="margin-top:14px"><h3>Блоки курса</h3><p class="small muted"><b>Темы 1–7:</b> речь, деловое общение, публичное выступление, эссе. Нужны для задания III и теста.<br><b>Темы 9–14:</b> научный стиль, термины, компрессия, аннотация, реферат. Нужны для заданий I и II.</p></div></aside></div>`;
+  <li><span>Напишите своё заключение на 200 слов и сравните с <a href="#prep">образцами</a>.</span></li></ol></section>
+  <aside><div class="card"><h3>Блоки курса</h3><p class="small muted"><b>Темы 1–7:</b> речь, деловое общение, публичное выступление, эссе. Нужны для задания III и теста.<br><b>Темы 9–14:</b> научный стиль, термины, компрессия, аннотация, реферат. Нужны для заданий I и II.</p></div></aside></div>
+  <section class="author-box"><h2>Слова от автора</h2><p class="author">Вот и семестр подходит к концу: скоро каникулы и заслуженный отдых, Новый год и тёплое время с семьёй. Осталось совсем немного дожать, ребята. Мы все пробьёмся, и всё будет хорошо. Надеюсь, что вы сдадите всё без ретейков и наконец закроете этот семестр. Желаю всем удачи на файналах и в наступающем 2027 году!</p></section>`;
 }
 
 /* ---------- список конспектов и поиск ---------- */
@@ -126,10 +122,19 @@ function speed(app) {
 }
 
 /* ---------- памятка ---------- */
+function keyHtml(s, K) {
+  const v = K[s.k];
+  if (s.k === "terms") return `<b>Общенаучные:</b> ${v.gen.map(esc).join(", ")}<br><b>Узкоспециальные:</b> ${v.spec.map(esc).join(", ")}`;
+  if (s.k === "extra") return v.map(([f, t]) => `• ${esc(f)} → <b>${esc(t)}</b>`).join("\n");
+  if (s.k === "plan") return esc(v.join("\n"));
+  return esc(v);
+}
 function guide(app) {
   app.innerHTML = `<h1>Памятка по заданиям</h1><p class="muted">Как выполнять каждое задание экзамена. Если приём общий, а не из конспектов, это отмечено.</p>` +
     GUIDE.map((g, k) => `<details ${k === 0 ? "open" : ""}><summary>${esc(g.t)}<span class="pts">${esc(g.pts)}</span></summary><div>${g.h}</div></details>`).join("") +
-    `<div class="row"><a class="btn" href="#exam">Попробовать на экзамене</a></div>`;
+    `<h2 class="smp">Образцы ответов к заданию II</h2><p class="muted small">Сначала ответьте сами, потом сверьтесь. Другие верные формулировки тоже допустимы.</p>` +
+    TEXTS.map(t => `<details><summary>${esc(t.title)}</summary><div><p class="small muted">${esc(t.src)}</p><div class="text">${t.paras.map(p => `<p>${esc(p)}</p>`).join("")}</div>
+      <details><summary>Показать ответы</summary><div>${SUBTASKS.map(s => `<div class="sub"><label>${s.n}. ${esc(s.t)} <span class="muted">(${s.max} б.)</span></label><div class="ans key">${keyHtml(s, t.key)}</div></div>`).join("")}</div></details></div></details>`).join("");
 }
 
 function prep(app) {
@@ -138,14 +143,15 @@ function prep(app) {
   app.innerHTML = `<h1>Заготовки к заданию III</h1>
   <p class="muted">Темы со слов преподавателя и одногруппников: ИИ, занятия в университете, правила в библиотеке, проекты, выставка в музее, будущее и распоряжение временем, образование и наука. Объём ответа около 200 слов, это аргументированное рассуждение, клише нужно использовать. Заранее подготовьте один-два факта на каждую тему.</p>
   <div class="card warn"><b>Важно:</b> цифры взяты из открытых источников, часть из них из пересказов. Перед экзаменом проверьте по первоисточнику и всегда называйте источник и год. Если не уверены в цифре, лучше общий довод и пример из жизни, чем неверная статистика.</div>
-  <div class="card"><h3>Как строить 200 слов</h3><ol><li>Тезис и выбор варианта (1–2 предложения).</li><li>Четыре аргумента по ПОПС: студенты, преподаватели, университет и ещё один аспект (по одному предложению-два).</li><li>Один контраргумент и опровержение.</li><li>Рекомендация. Клише: <a href="#cliche">страница «Клише»</a>.</li></ol><p class="small muted">Критерии: <a href="#guide">памятка</a>. Образцы: на экзамене выберите ситуацию «Правила в библиотеке», «Выставка в музее», «Время», «Наука» и после сдачи сравните с эталоном.</p></div>` +
+  <div class="card"><h3>Как строить 200 слов</h3><ol><li>Тезис и выбор варианта (1–2 предложения).</li><li>Четыре аргумента по ПОПС: студенты, преподаватели, университет и ещё один аспект (по одному предложению-два).</li><li>Один контраргумент и опровержение.</li><li>Рекомендация. Клише: <a href="#cliche">страница «Клише»</a>.</li></ol><p class="small muted">Критерии: <a href="#guide">памятка</a>. Готовые образцы — внизу страницы.</p></div>` +
   window.PREP_TOPICS.map(t => `<details><summary>${esc(t.n)}</summary><div>
     <h4>Варианты тезиса</h4><ul>${t.th.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
     <h4>Позиции для аргументов</h4><ul>${t.asp.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
     <h4>Факты и источники</h4><ul>${t.facts.map(f => `<li>${esc(f[0])} <span class="muted small">(${links(f[2], f[1])})</span></li>`).join("")}</ul>
     <p class="small muted">${esc(t.q)}</p>
     <h4>Мои заготовки</h4><textarea class="big" data-p="${t.id}" placeholder="Своя цитата, цифра, пример">${esc(notes[t.id] || "")}</textarea></div></details>`).join("") +
-  `<div class="row"><a class="btn" href="#exam">Потренироваться на экзамене</a></div>`;
+  `<h2 class="smp">Образцы заключений</h2><p class="muted small">Другой выбранный вариант тоже допустим: оценивают обоснованность, а не сам выбор.</p>` +
+  SITS.map(s => `<details><summary>${esc(s.title)}</summary><div><p class="small muted">${esc(s.src)}</p><div class="text"><p>${esc(s.text)}</p></div><h4>Образец: ${esc(s.pick)}</h4><div class="ans key">${esc(s.sample || s.args.map(a => `• ${a[0]}: ${a[1]} Пример: ${a[2]}`).join("\n") + "\n\n" + s.counter.join("\n") + "\n\nРекомендация: " + s.rec)}</div></div></details>`).join("");
   app.addEventListener("input", e => { const id = e.target.dataset && e.target.dataset.p; if (id) { const n = store.get("ru_prep_notes", {}); n[id] = e.target.value; store.set("ru_prep_notes", n); } });
 }
 
@@ -200,108 +206,10 @@ function runTest(app, kind, arg) {
   show();
 }
 
-/* ---------- экзамен ---------- */
-function examSetup(app) {
-  const cfg = store.get("ru_cfg", {I: true, II: true, III: true, timer: false});
-  const hist = store.get("ru_hist", []);
-  app.innerHTML = `<div class="exam"><h1>Виртуальный экзамен</h1><p class="muted">Структура как в варианте: задание I (тест, 10 б.), задание II (текст и 8 заданий, 15 б.), задание III (экспертное заключение, 15 б.). Тест проверяется автоматически. Задания II и III вы сверяете с эталоном и ставите баллы сами по критериям.</p>
-  <div class="card"><h3>Параметры</h3>
-  <label class="switch"><input type="checkbox" id="pI" ${cfg.I ? "checked" : ""}> Задание I. Тест (20 вопросов)</label>
-  <label class="switch"><input type="checkbox" id="pII" ${cfg.II ? "checked" : ""}> Задание II. Работа с текстом</label>
-  <label class="switch"><input type="checkbox" id="pIII" ${cfg.III ? "checked" : ""}> Задание III. Экспертное заключение</label>
-  <div class="row"><label for="tx">Текст:</label><select id="tx"><option value="">случайный</option>${TEXTS.map(t => `<option value="${t.id}">${esc(t.title)}</option>`).join("")}</select></div>
-  <div class="row"><label for="st">Ситуация:</label><select id="st"><option value="">случайная</option>${SITS.map(t => `<option value="${t.id}">${esc(t.title)}</option>`).join("")}</select></div>
-  <label class="switch"><input type="checkbox" id="tm" ${cfg.timer ? "checked" : ""}> Таймер (минуты: <input type="number" id="mins" min="5" max="300" value="${cfg.mins || 160}">)</label>
-  <p class="small muted">По умолчанию 160 минут: 70 + 70 на задания II и III, как в образцах, и 20 на тест (время на задание I в образцах не указано).</p>
-  <button class="btn" id="go">Начать</button></div>
-  ${hist.length ? `<h3 style="margin-top:24px">История</h3><table>${hist.slice(0, 8).map(h => `<tr><td>${esc(h.date)}</td><td><b>${h.total} / 40</b></td><td class="muted small">${esc(h.parts)}</td></tr>`).join("")}</table>` : ""}</div>`;
-  $("#go").addEventListener("click", () => {
-    const c = {I: $("#pI").checked, II: $("#pII").checked, III: $("#pIII").checked, timer: $("#tm").checked, mins: +$("#mins").value || 160};
-    if (!c.I && !c.II && !c.III) return;
-    store.set("ru_cfg", c);
-    const txt = $("#tx").value ? TEXTS.find(t => t.id === $("#tx").value) : shuffle(TEXTS)[0];
-    const sit = $("#st").value ? SITS.find(t => t.id === $("#st").value) : shuffle(SITS)[0];
-    store.del("ru_draft");
-    examRun(app, {c, txt, sit, qs: shuffle(TESTS).slice(0, 20).map(t => { const idx = shuffle(t[2].map((_, i) => i)); return {t, opts: idx.map(i => t[2][i]), ans: idx.indexOf(0), pick: -1}; })});
-  });
-}
-function examRun(app, S) {
-  const {c, txt, sit, qs} = S, draft = store.get("ru_draft", {});
-  let h = `<div class="exam"><h1>Экзамен${c.timer ? `<span class="timer" id="tmr"></span>` : ""}</h1>`;
-  if (c.I) h += `<section class="tk"><h2>Задание I. Тест<span class="pts">20 вопросов, 10 б.</span></h2>` + qs.map((x, n) => `<div class="sub"><label>${n + 1}. ${esc(x.t[1])}</label>${x.opts.map((o, k) => `<label class="chk"><input type="radio" name="q${n}" value="${k}"> <span>${esc(o)}</span></label>`).join("")}</div>`).join("") + `</section>`;
-  if (c.II) h += `<section class="tk"><h2>Задание II. Работа с текстом<span class="pts">15 б.</span></h2><div class="text"><h3>${esc(txt.title)}</h3>${txt.paras.map(p => `<p>${esc(p)}</p>`).join("")}</div>` +
-    SUBTASKS.map(s => `<div class="sub"><label for="a_${s.k}">${s.n}. ${esc(s.t)} <span class="muted">(${s.max} б.)</span></label><div class="hint">${esc(s.hint)}</div><textarea id="a_${s.k}" class="${s.k === "plan" || s.k === "terms" || s.k === "ann" ? "" : ""}" data-d="a_${s.k}">${esc(draft["a_" + s.k] || "")}</textarea></div>`).join("") + `</section>`;
-  if (c.III) h += `<section class="tk"><h2>Задание III. Экспертное решение по ситуации<span class="pts">15 б.</span></h2><div class="text"><p>${esc(sit.text)}</p><p class="small muted">Используйте речевые клише аргументации и уместные фразеологизмы.</p></div>
-    <textarea id="a_sit" class="big" data-d="a_sit" placeholder="Ваше экспертное заключение">${esc(draft.a_sit || "")}</textarea><div class="small muted" id="wc">0 слов</div>
-    <details><summary>Подсказка: клише и фразеологизмы</summary><div>${["intro", "arg", "counter", "end", "phr"].map(k => `<p class="small">${CLICHE[k].map(esc).join(" · ")}</p>`).join("")}</div></details></section>`;
-  h += `<div class="row"><button class="btn" id="sub">Сдать и сверить с эталоном</button><a class="btn ghost" href="#exam">Отмена</a></div><div id="out"></div></div>`;
-  app.innerHTML = h; window.scrollTo(0, 0);
-  const wc = () => { const e = $("#a_sit"); if (e) $("#wc").textContent = words(e.value) + " слов"; }; wc();
-  app.addEventListener("input", e => { const d = e.target.dataset && e.target.dataset.d; if (d) { const dr = store.get("ru_draft", {}); dr[d] = e.target.value; store.set("ru_draft", dr); } if (e.target.id === "a_sit") wc(); });
-  if (c.timer) { const end = Date.now() + c.mins * 60000; const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)), t = $("#tmr"); if (!t) return; t.textContent = s ? fmtT(s) : "время вышло"; if (!s) t.style.color = "var(--clay)"; }; tick(); timers.push(setInterval(tick, 1000)); }
-  $("#sub").addEventListener("click", () => { cleanup(); $$("input[type=radio]:checked").forEach(r => { qs[+r.name.slice(1)].pick = +r.value; }); examResult(app, S, {II: Object.fromEntries(SUBTASKS.map(s => [s.k, ($("#a_" + s.k) || {}).value || ""])), III: ($("#a_sit") || {}).value || ""}); });
-}
-function keyHtml(s, K) {
-  const v = K[s.k];
-  if (s.k === "terms") return `<b>Общенаучные:</b> ${v.gen.map(esc).join(", ")}<br><b>Узкоспециальные:</b> ${v.spec.map(esc).join(", ")}`;
-  if (s.k === "extra") return v.map(([f, t]) => `• ${esc(f)} → <b>${esc(t)}</b>`).join("\n");
-  if (s.k === "plan") return esc(v.join("\n"));
-  return esc(v);
-}
-function examResult(app, S, A) {
-  const {c, txt, sit, qs} = S;
-  const right = qs.filter(x => x.pick === x.ans).length, s1 = c.I ? right * 0.5 : 0;
-  let h = `<div class="exam"><h1>Результат экзамена</h1><div class="grade"><div class="sc" id="tot">0 / 40</div><div class="muted small" id="brk"></div><div class="row"><button class="btn" id="save">Сохранить в историю</button><a class="btn ghost" href="#exam">Новый экзамен</a></div></div>`;
-  if (c.I) {
-    h += `<section class="tk"><h2>Задание I<span class="pts">${s1} / 10 б. (верно ${right} из 20)</span></h2>`;
-    const bad = qs.filter(x => x.pick !== x.ans);
-    h += bad.length ? bad.map(x => `<div class="fb bad"><b>${esc(x.t[1])}</b><br>Ваш ответ: ${x.pick < 0 ? "нет ответа" : esc(x.opts[x.pick])}. Верно: ${esc(x.opts[x.ans])}. ${esc(x.t[3])} <a href="#note-t${x.t[0]}">тема ${x.t[0]}</a></div>`).join("") : `<p>Все ответы верные.</p>`;
-    h += `</section>`;
-    const w = new Set(store.get("ru_wrong", [])), st = store.get("ru_stats", {});
-    qs.forEach(x => { const s = st[x.t[0]] || (st[x.t[0]] = {r: 0, t: 0}); s.t++; if (x.pick === x.ans) { s.r++; w.delete(tkey(x.t)); } else w.add(tkey(x.t)); });
-    store.set("ru_wrong", [...w]); store.set("ru_stats", st);
-  }
-  if (c.II) {
-    h += `<section class="tk"><h2>Задание II<span class="pts">поставьте баллы по эталону (до 15 б.)</span></h2><p class="small muted">Эталон — учебный образец. Допустимы другие верные формулировки.</p>`;
-    h += SUBTASKS.map(s => `<div class="sub"><label>${s.n}. ${esc(s.t)}</label><div class="cols"><div><h4>Ваш ответ</h4><div class="ans">${esc(A.II[s.k]) || "<span class='muted'>пусто</span>"}</div></div><div><h4>Эталон</h4><div class="ans key">${keyHtml(s, txt.key)}</div></div></div>
-      <div class="row small">Баллы: <input type="number" class="s2" min="0" max="${s.max}" step="0.5" value="" aria-label="Баллы за задание ${s.n}"> из ${s.max}</div></div>`).join("");
-    h += `</section>`;
-  }
-  if (c.III) {
-    h += `<section class="tk"><h2>Задание III<span class="pts">поставьте баллы по критериям (до 15 б.)</span></h2>
-    <div class="cols"><div><h4>Ваш ответ (${words(A.III)} слов)</h4><div class="ans">${esc(A.III) || "<span class='muted'>пусто</span>"}</div></div>
-    <div><h4>Образец: ${esc(sit.pick)}</h4><div class="ans key">${sit.sample ? esc(sit.sample) : esc(sit.args.map(a => `• ${a[0]}: ${a[1]} Пример: ${a[2]}`).join("\n") + "\n\n" + sit.counter.join("\n") + "\n\nРекомендация: " + sit.rec)}</div></div></div>
-    <p class="small muted">Другой выбранный вариант тоже допустим: оценивается обоснованность, а не сам выбор.</p>
-    ${CRIT3.map((k, n) => `<div class="sub"><label>${n + 1}. ${esc(k.t)} <span class="muted">(${k.max} б.)</span></label>${k.items.map(i => `<div class="chk">☐ <span>${esc(i)}</span></div>`).join("")}<div class="row small">Баллы: <input type="number" class="s3" min="0" max="${k.max}" step="0.5" value="" aria-label="Баллы за критерий ${n + 1}"> из ${k.max}</div></div>`).join("")}</section>`;
-  }
-  h += `</div>`; app.innerHTML = h; window.scrollTo(0, 0);
-  const calc = () => {
-    const sum = sel => $$(sel).reduce((a, e) => a + Math.min(+e.max, Math.max(0, +e.value || 0)), 0);
-    const s2 = sum(".s2"), s3 = sum(".s3"), tot = s1 + s2 + s3;
-    $("#tot").textContent = `${tot} / 40`;
-    $("#brk").textContent = `I: ${s1}${c.I ? " / 10" : " (не решалось)"} · II: ${s2}${c.II ? " / 15" : " (не решалось)"} · III: ${s3}${c.III ? " / 15" : " (не решалось)"}`;
-    return tot;
-  };
-  calc(); app.addEventListener("input", e => { if (e.target.type === "number") calc(); });
-  $("#save").addEventListener("click", e => { const tot = calc(), hist = store.get("ru_hist", []); hist.unshift({date: new Date().toLocaleDateString("ru-RU"), total: tot, parts: [c.I && "I", c.II && "II", c.III && "III"].filter(Boolean).join("+")}); store.set("ru_hist", hist.slice(0, 30)); store.del("ru_draft"); e.target.disabled = true; e.target.textContent = "Сохранено"; });
-}
-function exam(app) { cleanup(); examSetup(app); }
-
-/* ---------- настройки ---------- */
-function settings(app) {
-  app.innerHTML = `<div class="exam"><h1>Настройки</h1><h2>Прогресс</h2><p class="muted small">Всё хранится только в этом браузере: отметки о выученных темах, статистика тестов, история экзаменов. Чтобы перенести прогресс на другое устройство, скопируйте его и вставьте в поле ниже на другом устройстве.</p>
-  <div class="row"><button class="btn ghost" id="ex">Показать и скопировать прогресс</button><button class="btn ghost" id="rs">Сбросить всё</button></div>
-  <textarea id="box" placeholder="Здесь появится код прогресса. Для загрузки вставьте сюда код и нажмите «Загрузить»."></textarea><div class="row"><button class="btn ghost" id="im">Загрузить</button></div><p id="st" class="small"></p><h2>Слова от автора</h2><p class="author">Вот и семестр подходит к концу: скоро каникулы и заслуженный отдых, Новый год и тёплое время с семьёй. Осталось совсем немного дожать, ребята. Мы все пробьёмся, и всё будет хорошо. Надеюсь, что вы сдадите всё без ретейков и наконец закроете этот семестр. Желаю всем удачи на файналах и в наступающем 2027 году!</p></div>`;
-  const keys = ["ru_learned", "ru_wrong", "ru_stats", "ru_hist", "ru_cfg", "ru_speed"], say = s => $("#st").textContent = s; let armed = false;
-  $("#ex").addEventListener("click", async () => { const j = JSON.stringify(Object.fromEntries(keys.map(k => [k, store.get(k, null)]))); $("#box").value = j; $("#box").select(); try { await navigator.clipboard.writeText(j); say("Прогресс скопирован."); } catch (e) { say("Код показан в поле: скопируйте его вручную."); } });
-  $("#im").addEventListener("click", () => { try { const o = JSON.parse($("#box").value); keys.forEach(k => { if (o[k] != null) store.set(k, o[k]); }); say("Прогресс загружен."); } catch (e) { say("Не удалось прочитать код прогресса."); } });
-  $("#rs").addEventListener("click", e => { if (!armed) { armed = true; e.target.textContent = "Нажмите ещё раз для сброса"; return; } keys.concat("ru_draft").forEach(store.del); armed = false; e.target.textContent = "Сбросить всё"; say("Прогресс сброшен."); });
-}
-
 /* ---------- маршрутизатор ---------- */
 function route() {
   if (location.hash === "#app") { $("#app").focus(); return; }
-  cleanup(); chrome();
+  chrome();
   const app = $("#app"), fresh = app.cloneNode(false); app.replaceWith(fresh);
   const a = $("#app"), h = (location.hash || "").replace(/^#/, ""), p = h.split("-");
   window.scrollTo(0, 0);
@@ -314,8 +222,6 @@ function route() {
   else if (p[0] === "prep") prep(a);
   else if (p[0] === "tests") testsList(a);
   else if (p[0] === "test") runTest(a, p[1], p[2]);
-  else if (p[0] === "exam") exam(a);
-  else if (p[0] === "prefs") settings(a);
   else home(a);
 }
 window.addEventListener("hashchange", route);
