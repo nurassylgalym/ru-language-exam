@@ -22,7 +22,7 @@ const noteTitle = k => { const t = TBY[k.slice(1)]; return k[0] === "t" && t ? `
 /* ---------- шапка ---------- */
 function chrome() {
   const h = location.hash || "#home";
-  const main = [["#home", "Главная"], ["#notes", "Конспекты"], ["#tests", "Тесты"], ["#exam", "Экзамен"]], more = [["#guide", "Памятка"], ["#cliche", "Клише"], ["#prefs", "Настройки"]];
+  const main = [["#home", "Главная"], ["#notes", "Конспекты"], ["#tests", "Тесты"], ["#exam", "Экзамен"]], more = [["#guide", "Памятка"], ["#prep", "Задание III"], ["#cliche", "Клише"], ["#prefs", "Настройки"]];
   const on = href => href === "#home" ? (h === "#home" || h === "#") : (h === href || (href === "#notes" && h.startsWith("#note-")) || (href === "#tests" && h.startsWith("#test-")));
   const a = ([href, n], c = "") => `<a href="${href}" class="${c} ${on(href) ? "on" : ""}">${n}</a>`;
   const nav = $("#nav");
@@ -111,6 +111,23 @@ function guide(app) {
   app.innerHTML = `<h1>Памятка по заданиям</h1><p class="muted">Как выполнять каждое задание экзамена. Если приём общий, а не из конспектов, это отмечено.</p>` +
     GUIDE.map((g, k) => `<details ${k === 0 ? "open" : ""}><summary>${esc(g.t)}<span class="pts">${esc(g.pts)}</span></summary><div>${g.h}</div></details>`).join("") +
     `<div class="row"><a class="btn" href="#exam">Попробовать на экзамене</a></div>`;
+}
+
+function prep(app) {
+  const notes = store.get("ru_prep_notes", {});
+  const links = (u, s) => u ? `<a href="${u}" target="_blank" rel="noopener">${esc(s)}</a>` : esc(s);
+  app.innerHTML = `<h1>Заготовки к заданию III</h1>
+  <p class="muted">Темы со слов преподавателя и одногруппников: ИИ, занятия в университете, правила в библиотеке, проекты, выставка в музее, будущее и распоряжение временем, образование и наука. Объём ответа около 200 слов, это аргументированное рассуждение, клише нужно использовать. Заранее подготовьте один-два факта на каждую тему.</p>
+  <div class="card warn"><b>Важно:</b> цифры взяты из открытых источников, часть из них из пересказов. Перед экзаменом проверьте по первоисточнику и всегда называйте источник и год. Если не уверены в цифре, лучше общий довод и пример из жизни, чем неверная статистика.</div>
+  <div class="card"><h3>Как строить 200 слов</h3><ol><li>Тезис и выбор варианта (1–2 предложения).</li><li>Четыре аргумента по ПОПС: студенты, преподаватели, университет и ещё один аспект (по одному предложению-два).</li><li>Один контраргумент и опровержение.</li><li>Рекомендация. Клише: <a href="#cliche">страница «Клише»</a>.</li></ol><p class="small muted">Критерии: <a href="#guide">памятка</a>. Образцы: на экзамене выберите ситуацию «Правила в библиотеке», «Выставка в музее», «Время», «Наука» и после сдачи сравните с эталоном.</p></div>` +
+  window.PREP_TOPICS.map(t => `<details><summary>${esc(t.n)}</summary><div>
+    <h4>Варианты тезиса</h4><ul>${t.th.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    <h4>Позиции для аргументов</h4><ul>${t.asp.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    <h4>Факты и источники</h4><ul>${t.facts.map(f => `<li>${esc(f[0])} <span class="muted small">(${links(f[2], f[1])})</span></li>`).join("")}</ul>
+    <p class="small muted">${esc(t.q)}</p>
+    <h4>Мои заготовки</h4><textarea class="big" data-p="${t.id}" placeholder="Своя цитата, цифра, пример">${esc(notes[t.id] || "")}</textarea></div></details>`).join("") +
+  `<div class="row"><a class="btn" href="#exam">Потренироваться на экзамене</a></div>`;
+  app.addEventListener("input", e => { const id = e.target.dataset && e.target.dataset.p; if (id) { const n = store.get("ru_prep_notes", {}); n[id] = e.target.value; store.set("ru_prep_notes", n); } });
 }
 
 /* ---------- клише ---------- */
@@ -274,6 +291,7 @@ function route() {
   else if (p[0] === "note") note(a, p[1]);
   else if (p[0] === "guide") guide(a);
   else if (p[0] === "cliche") cliche(a);
+  else if (p[0] === "prep") prep(a);
   else if (p[0] === "tests") testsList(a);
   else if (p[0] === "test") runTest(a, p[1], p[2]);
   else if (p[0] === "exam") exam(a);
