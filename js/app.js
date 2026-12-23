@@ -168,9 +168,9 @@ function cliche(app) {
 
 /* ---------- тесты ---------- */
 function testsList(app) {
-  const wrong = store.get("ru_wrong", []), st = store.get("ru_stats", {});
+  const bank = new Set(TESTS.map(tkey)), wrong = store.get("ru_wrong", []).filter(k => bank.has(k)), st = store.get("ru_stats", {});
   app.innerHTML = `<h1>Тесты</h1><p class="muted">Выберите тему или пройдите общий тест. Ошибки сохраняются в этом браузере, их можно пройти отдельно.</p><div class="cards">
-  <a class="big" href="#test-all"><h3>Общий тест</h3><span class="muted">все ${TESTS.length} вопросов банка подряд, в случайном порядке</span></a>
+  <a class="big" href="#test-all"><h3>Общий тест</h3><span class="muted">весь банк подряд, вопросов: ${TESTS.length}, в случайном порядке</span></a>
   ${wrong.length ? `<a href="#test-wrong"><h3>Работа над ошибками</h3><span class="muted">Вопросов с ошибками: ${wrong.length}</span></a>` : ""}
   ${TOPICS.map(t => { const n = topicTests(t.id).length, s = st[t.id]; return `<a href="#test-topic-${t.id}"><h3>${t.id}. ${esc(t.n)}</h3><span class="muted">${n} вопр.${s ? ` · верно ${Math.round(s.r / s.t * 100)}%` : ""}</span></a>`; }).join("")}</div>`;
 }
