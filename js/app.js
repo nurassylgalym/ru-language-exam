@@ -22,12 +22,12 @@ const noteTitle = k => { const t = TBY[k.slice(1)]; return k[0] === "t" && t ? `
 /* ---------- шапка ---------- */
 function chrome() {
   const h = location.hash || "#home";
-  const main = [["#home", "Главная"], ["#notes", "Конспекты"], ["#tests", "Тесты"], ["#exam", "Экзамен"]], more = [["#guide", "Памятка"], ["#prep", "Задание III"], ["#cliche", "Клише"], ["#prefs", "Настройки"]];
+  const main = [["#home", "Главная"], ["#notes", "Конспекты"], ["#speed", "Спидран"], ["#tests", "Тесты"], ["#exam", "Экзамен"]], more = [["#guide", "Памятка"], ["#prep", "Задание III"], ["#cliche", "Клише"], ["#prefs", "Настройки"]];
   const on = href => href === "#home" ? (h === "#home" || h === "#") : (h === href || (href === "#notes" && h.startsWith("#note-")) || (href === "#tests" && h.startsWith("#test-")));
   const a = ([href, n], c = "") => `<a href="${href}" class="${c} ${on(href) ? "on" : ""}">${n}</a>`;
   const nav = $("#nav");
   nav.classList.remove("open");
-  nav.innerHTML = main.map(x => a(x)).join("") + `<button type="button" class="more ${more.some(x => on(x[0])) ? "on" : ""}" aria-expanded="false">Ещё</button><div class="sheet">${more.map(x => a(x, "sec")).join("")}</div>`;
+  nav.innerHTML = main.map(x => a(x, x[0] === "#home" ? "hm" : "")).join("") + `<button type="button" class="more ${more.some(x => on(x[0])) ? "on" : ""}" aria-expanded="false">Ещё</button><div class="sheet">${more.map(x => a(x, "sec")).join("")}</div>`;
   $(".more", nav).addEventListener("click", e => { e.stopPropagation(); const o = nav.classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", o); });
 }
 document.addEventListener("click", () => { const n = $("#nav"); if (n) n.classList.remove("open"); });
@@ -39,7 +39,7 @@ function home(app) {
   const st = store.get("ru_stats", {}); let r = 0, tt = 0; Object.values(st).forEach(x => { r += x.r; tt += x.t; });
   const hist = store.get("ru_hist", []), last = hist[0];
   app.innerHTML = `<div class="hero"><h1>Русский язык: подготовка к экзамену</h1><p>Продвинутый уровень, итоговый контроль 2 курса. Конспекты по темам курса, памятка по заданиям, тесты и виртуальный экзамен в формате варианта: тест, работа с текстом, экспертное заключение.</p>
-  <div class="row"><a class="btn" href="#notes">Конспекты</a><a class="btn ghost" href="#tests">Тесты</a><a class="btn ghost" href="#exam">Виртуальный экзамен</a></div></div>
+  <div class="row"><a class="btn" href="#speed">Спидран за час</a><a class="btn ghost" href="#notes">Конспекты</a><a class="btn ghost" href="#tests">Тесты</a><a class="btn ghost" href="#exam">Виртуальный экзамен</a></div></div>
   <div class="stats"><div><b>${l} / ${n}</b><span class="muted small">тем отмечено выученными</span></div><div><b>${tt ? Math.round(r / tt * 100) + "%" : "—"}</b><span class="muted small">верных ответов в тестах (${tt})</span></div><div><b>${last ? last.total + " / 40" : "—"}</b><span class="muted small">последний экзамен</span></div></div>
   <div class="bar"><i style="width:${l / n * 100}%"></i></div>
   <div class="grid2"><section><h2>Что на экзамене</h2><div class="tbl"><table><tr><th>Задание</th><th>Что нужно</th><th>Баллы</th><th></th></tr>
@@ -104,6 +104,25 @@ function note(app, id) {
   const go = e => { const a = e.target.closest("[data-s]"); if (a && (e.type === "click" || e.key === "Enter")) { const el = document.getElementById(a.dataset.s); if (el) { el.scrollIntoView({behavior: "smooth", block: "start"}); } } };
   $("#toc").addEventListener("click", go); $("#toc").addEventListener("keydown", go);
   const lb = $("#lbtn"); if (lb) lb.addEventListener("click", () => { const s = learned(); s.has(id) ? s.delete(id) : s.add(id); store.set("ru_learned", [...s]); note(app, id); });
+}
+
+/* ---------- спидран ---------- */
+function speed(app) {
+  const all = SPEED.flatMap(g => g.items), done = new Set(store.get("ru_speed", []));
+  const isT = id => /^t\d/.test(id);
+  const sec = s => { const [href, lt] = s.l || (isT(s.id) ? ["#note-" + s.id, "Полный конспект"] : []);
+    return `<details class="sp" id="sp-${s.id}" ${done.has(s.id) ? "" : "open"}><summary><h3>${esc(s.n)}</h3></summary><div class="spb">${s.h}<div class="row"><button class="btn ghost" type="button" data-d="${s.id}"></button>${href ? `<a href="${href}">${lt}</a>` : ""}${isT(s.id) ? `<a href="#test-topic-${s.id.slice(1)}">Тест по теме</a>` : ""}</div></div></details>`; };
+  app.innerHTML = `<h1>Спидран: самое главное за час</h1><p class="muted lead">Выжимка из всех конспектов для повтора перед экзаменом. Прочитал раздел — отметь, он свернётся.</p>
+  <div class="spd"><nav class="spn" aria-label="Разделы спидрана"><div class="spp"><span id="spc"></span><div class="bar"><i></i></div></div><div class="spl">${all.map(s => `<button type="button" data-s="${s.id}">${esc(s.s)}</button>`).join("")}</div></nav>
+  <div class="spm">${SPEED.map(g => `<section><h2>${esc(g.g)}</h2>${g.items.map(sec).join("")}</section>`).join("")}</div></div>`;
+  const paint = () => { $("#spc").textContent = `Повторено ${done.size} из ${all.length}`; $(".spp i").style.width = done.size / all.length * 100 + "%";
+    all.forEach(s => { $(`[data-s="${s.id}"]`).classList.toggle("ok", done.has(s.id)); $("#sp-" + s.id).classList.toggle("ok", done.has(s.id)); $(`[data-d="${s.id}"]`).textContent = done.has(s.id) ? "Убрать отметку" : "Повторил"; }); };
+  paint();
+  app.addEventListener("click", e => {
+    const b = e.target.closest("[data-d]"), n = e.target.closest("[data-s]");
+    if (b) { const id = b.dataset.d, box = $("#sp-" + id), add = !done.has(id); add ? done.add(id) : done.delete(id); store.set("ru_speed", [...done]); paint(); if (add) { box.open = false; box.scrollIntoView({block: "start"}); $("summary", box).focus({preventScroll: true}); } }
+    else if (n) { const box = $("#sp-" + n.dataset.s); box.open = true; box.scrollIntoView({block: "start"}); }
+  });
 }
 
 /* ---------- памятка ---------- */
@@ -273,7 +292,7 @@ function settings(app) {
   app.innerHTML = `<div class="exam"><h1>Настройки</h1><h2>Прогресс</h2><p class="muted small">Всё хранится только в этом браузере: отметки о выученных темах, статистика тестов, история экзаменов. Чтобы перенести прогресс на другое устройство, скопируйте его и вставьте в поле ниже на другом устройстве.</p>
   <div class="row"><button class="btn ghost" id="ex">Показать и скопировать прогресс</button><button class="btn ghost" id="rs">Сбросить всё</button></div>
   <textarea id="box" placeholder="Здесь появится код прогресса. Для загрузки вставьте сюда код и нажмите «Загрузить»."></textarea><div class="row"><button class="btn ghost" id="im">Загрузить</button></div><p id="st" class="small"></p><h2>Слова от автора</h2><p class="author">Вот и семестр подходит к концу: скоро каникулы и заслуженный отдых, Новый год и тёплое время с семьёй. Осталось совсем немного дожать, ребята. Мы все пробьёмся, и всё будет хорошо. Надеюсь, что вы сдадите всё без ретейков и наконец закроете этот семестр. Желаю всем удачи на файналах и в наступающем 2027 году!</p></div>`;
-  const keys = ["ru_learned", "ru_wrong", "ru_stats", "ru_hist", "ru_cfg"], say = s => $("#st").textContent = s; let armed = false;
+  const keys = ["ru_learned", "ru_wrong", "ru_stats", "ru_hist", "ru_cfg", "ru_speed"], say = s => $("#st").textContent = s; let armed = false;
   $("#ex").addEventListener("click", async () => { const j = JSON.stringify(Object.fromEntries(keys.map(k => [k, store.get(k, null)]))); $("#box").value = j; $("#box").select(); try { await navigator.clipboard.writeText(j); say("Прогресс скопирован."); } catch (e) { say("Код показан в поле: скопируйте его вручную."); } });
   $("#im").addEventListener("click", () => { try { const o = JSON.parse($("#box").value); keys.forEach(k => { if (o[k] != null) store.set(k, o[k]); }); say("Прогресс загружен."); } catch (e) { say("Не удалось прочитать код прогресса."); } });
   $("#rs").addEventListener("click", e => { if (!armed) { armed = true; e.target.textContent = "Нажмите ещё раз для сброса"; return; } keys.concat("ru_draft").forEach(store.del); armed = false; e.target.textContent = "Сбросить всё"; say("Прогресс сброшен."); });
@@ -289,6 +308,7 @@ function route() {
   if (!h || h === "home") home(a);
   else if (p[0] === "notes") notes(a);
   else if (p[0] === "note") note(a, p[1]);
+  else if (p[0] === "speed") speed(a);
   else if (p[0] === "guide") guide(a);
   else if (p[0] === "cliche") cliche(a);
   else if (p[0] === "prep") prep(a);
